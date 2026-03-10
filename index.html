@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modul Asas Bina Ayat (Tahap 2) & Sistem Rekod</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Fredoka', sans-serif; background-color: #f0fdfa; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+        
+        .word-block {
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .word-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .word-block:active {
+            transform: translateY(1px);
+        }
+        
+        .slot-area {
+            min-height: 80px;
+            border: 3px dashed #cbd5e1;
+            border-radius: 1rem;
+            background-color: #f8fafc;
+        }
+        .card-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 1rem;
+            border: 4px solid white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12 text-slate-800">
+
+    <div class="max-w-3xl mx-auto px-4 py-8">
+        
+        <!-- LOGIN SCREEN -->
+        <div id="login-screen" class="bg-white rounded-[2rem] shadow-xl border-4 border-teal-100 p-8 sm:p-12 max-w-lg mx-auto mt-10 fade-in text-center">
+            <div class="bg-teal-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+                <span class="text-4xl">🧩</span>
+            </div>
+            <h1 class="text-3xl font-bold text-teal-800 mb-2">Jom Bina Ayat! (Tahap 2)</h1>
+            <p class="text-slate-500 mb-8 font-medium">Sila masukkan nama anda untuk memulakan latihan. Awas, ada perkataan pengacau menanti anda!</p>
+            
+            <div class="space-y-5 text-left">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2 ml-2">Nama Penuh</label>
+                    <input type="text" id="student-name" class="w-full p-4 border-2 border-teal-200 rounded-2xl font-medium focus:border-teal-500 outline-none text-lg" placeholder="Nama anda..." autocomplete="off">
+                </div>
+                <button onclick="startQuiz()" class="w-full bg-teal-500 text-white font-bold text-xl p-4 rounded-2xl hover:bg-teal-600 transition shadow-lg mt-4 border-b-4 border-teal-700 active:border-b-0 active:translate-y-1">Mula Main!</button>
+            </div>
+        </div>
+
+        <!-- MAIN APP AREA -->
+        <div id="main-app" class="hidden">
+            <!-- Header -->
+            <header class="text-center mb-6 bg-white p-6 rounded-[2rem] shadow-sm border-4 border-teal-100 fade-in">
+                <h1 class="text-3xl font-bold text-teal-800 mb-2">Modul Bina Ayat (60 Soalan)</h1>
+                <p class="text-slate-500 font-medium">Klik perkataan yang betul. <span class="text-rose-500 font-bold">Awas: Terdapat kata pengacau (distractors)!</span></p>
+                
+                <div class="mt-4 flex flex-wrap justify-center gap-3 items-center">
+                    <span id="studentDisplay" class="bg-teal-50 text-teal-700 px-4 py-2 rounded-xl font-bold border border-teal-200">👤 Pelajar: -</span>
+                    <span id="scoreDisplay" class="bg-amber-100 text-amber-700 px-5 py-2 rounded-xl font-bold border border-amber-300">Soalan: 1 / 60</span>
+                </div>
+            </header>
+
+            <!-- Quiz Container -->
+            <div id="quiz-wrapper" class="bg-white rounded-[2rem] shadow-lg border-4 border-teal-100 overflow-hidden fade-in">
+                <div class="w-full bg-slate-100 h-3">
+                    <div id="progress-bar" class="bg-teal-400 h-3 transition-all duration-300 rounded-r-full" style="width: 5%"></div>
+                </div>
+                
+                <div class="p-6 sm:p-8">
+                    
+                    <!-- Visual & Context -->
+                    <div class="mb-6 flex flex-col md:flex-row gap-6 items-center bg-slate-50 p-4 rounded-[1.5rem] border-2 border-slate-100">
+                        <div class="w-full md:w-1/2">
+                            <img id="q-image" src="" alt="Gambar Soalan" class="card-image bg-slate-200">
+                        </div>
+                        <div class="w-full md:w-1/2 text-center md:text-left">
+                            <span class="inline-block bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">English Meaning</span>
+                            <p id="q-translation" class="text-xl text-slate-600 italic font-medium mb-4">"Translation here"</p>
+                            
+                            <div class="bg-blue-50 border-l-4 border-blue-400 p-3 rounded-r-lg">
+                                <p class="text-sm text-blue-800 font-medium"><b>Formula Lanjutan:</b><br>Subjek + Kata Kerja + Objek + Keterangan (Pilihan)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Answer Slot Area -->
+                    <div class="mb-6">
+                        <p class="font-bold text-slate-700 mb-2 ml-2 flex justify-between items-center">
+                            <span>Susunan Anda:</span>
+                        </p>
+                        <div id="answer-slot" class="slot-area p-4 flex flex-wrap gap-3 items-center justify-center cursor-pointer min-h-[100px]" onclick="returnLastWord()">
+                            <span class="text-slate-400 font-medium text-sm text-center w-full" id="placeholder-text">Klik perkataan di bawah untuk mula menyusun.</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2 text-center">Tersilap tekan? Klik pada kotak di atas untuk kembalikan perkataan.</p>
+                    </div>
+
+                    <!-- Available Words (Includes Distractors) -->
+                    <div class="mb-8">
+                        <p class="font-bold text-slate-700 mb-2 ml-2">Pilihan Perkataan (Pilih yang betul sahaja):</p>
+                        <div id="word-bank" class="flex flex-wrap gap-3 justify-center bg-teal-50 p-6 rounded-[1.5rem] border-2 border-teal-100 min-h-[120px]">
+                            <!-- Words injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Feedback & Controls -->
+                    <div id="live-feedback" class="hidden mb-6 p-4 rounded-2xl text-base border items-center gap-3 shadow-sm font-medium"></div>
+
+                    <div class="flex justify-between items-center border-t-2 border-slate-100 pt-6">
+                        <button onclick="resetCurrentWord()" class="px-6 py-3 rounded-xl font-bold text-slate-600 bg-slate-200 hover:bg-slate-300 transition flex items-center gap-2">
+                            🔄 Mula Semula
+                        </button>
+                        
+                        <button onclick="checkAnswer()" id="btn-check" class="px-8 py-3 rounded-xl font-bold text-white bg-teal-500 hover:bg-teal-600 transition shadow-lg border-b-4 border-teal-700 active:border-b-0 active:translate-y-1 flex items-center gap-2 disabled:opacity-50 disabled:border-b-0 disabled:translate-y-1 disabled:cursor-not-allowed">
+                            Semak
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CFU Section (TLAC) -->
+            <div class="mt-8 p-6 bg-sky-50 border-4 border-sky-100 rounded-[2rem] shadow-sm fade-in">
+                <h3 class="font-bold text-sky-900 mb-3 text-lg flex items-center gap-2">
+                    <span>✏️</span> Latihan Tambahan (Exit Ticket)
+                </h3>
+                <div class="space-y-2">
+                    <p class="text-base text-sky-800 font-medium">Pilih <b>lima ayat</b> yang anda telah berjaya susun tadi. Salin semula ayat tersebut di dalam buku tulis anda dengan kemas.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // KONFIGURASI GOOGLE APPS SCRIPT (GAS)
+        // ==========================================
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbxjKq_z5FYMvatGjwSQAdovBEfl29ioyNPbAzBzXaKVglRYqKeLHgS3fMB8O4uYWoXjmQ/exec"; 
+
+        let currentUser = { name: "" };
+        let attemptsCount = 1; 
+
+        // 60 Questions (Level 2: 4-6 words correct + 2 distractors)
+        const questionsData = [
+            // 1-10
+            { id: 1, words: ["Ali", "makan", "epal", "di", "dapur", "buku", "tidur"], correct: ["Ali", "makan", "epal", "di", "dapur"], eng: "Ali eats an apple in the kitchen.", img: "q01-makan-epal.jpg" },
+            { id: 2, words: ["Siti", "membaca", "buku", "cerita", "baharu", "menyapu", "kasut"], correct: ["Siti", "membaca", "buku", "cerita", "baharu"], eng: "Siti reads a new story book.", img: "q02-baca-buku.jpg" },
+            { id: 3, words: ["Bapa", "sedang", "membasuh", "kereta", "merah", "memasak", "pokok"], correct: ["Bapa", "sedang", "membasuh", "kereta", "merah"], eng: "Father is washing the red car.", img: "q03-basuh-kereta.jpg" },
+            { id: 4, words: ["Ibu", "memasak", "nasi", "lemak", "sedap", "minum", "baju"], correct: ["Ibu", "memasak", "nasi", "lemak", "sedap"], eng: "Mother cooks delicious nasi lemak.", img: "q04-masak-nasi-lemak.jpg" },
+            { id: 5, words: ["Adik", "minum", "susu", "lembu", "segar", "makan", "televisyen"], correct: ["Adik", "minum", "susu", "lembu", "segar"], eng: "Younger sibling drinks fresh cow's milk.", img: "q05-minum-susu.jpg" },
+            { id: 6, words: ["Datuk", "tanam", "pokok", "bunga", "mawar", "sapu", "kucing"], correct: ["Datuk", "tanam", "pokok", "bunga", "mawar"], eng: "Grandfather plants a rose flower tree.", img: "q06-tanam-mawar.jpg" },
+            { id: 7, words: ["Nenek", "menyapu", "sampah", "di", "halaman", "ajar", "nasi"], correct: ["Nenek", "menyapu", "sampah", "di", "halaman"], eng: "Grandmother sweeps the rubbish at the yard.", img: "q07-sapu-sampah.jpg" },
+            { id: 8, words: ["Cikgu", "mengajar", "murid", "di", "kelas", "tendang", "pasar"], correct: ["Cikgu", "mengajar", "murid", "di", "kelas"], eng: "The teacher teaches students in the class.", img: "q08-cikgu-mengajar.jpg" },
+            { id: 9, words: ["Kucing", "itu", "tangkap", "seekor", "tikus", "lukis", "awan"], correct: ["Kucing", "itu", "tangkap", "seekor", "tikus"], eng: "The cat catches a mouse.", img: "q09-kucing-tikus.jpg" },
+            { id: 10, words: ["Burung", "membuat", "sarang", "di", "pokok", "basuh", "kereta"], correct: ["Burung", "membuat", "sarang", "di", "pokok"], eng: "The bird makes a nest on the tree.", img: "q10-burung-sarang.jpg" },
+            
+            // 11-20
+            { id: 11, words: ["Abang", "menendang", "bola", "ke", "gol", "cuci", "buku"], correct: ["Abang", "menendang", "bola", "ke", "gol"], eng: "Older brother kicks the ball to the goal.", img: "q11-tendang-bola.jpg" },
+            { id: 12, words: ["Kakak", "mencuci", "baju", "sekolah", "kotor", "bawa", "epal"], correct: ["Kakak", "mencuci", "baju", "sekolah", "kotor"], eng: "Older sister washes the dirty school clothes.", img: "q12-cuci-baju.jpg" },
+            { id: 13, words: ["Lelaki", "itu", "bawa", "bakul", "rotan", "sayur", "tengok"], correct: ["Lelaki", "itu", "bawa", "bakul", "rotan"], eng: "That man brings a rattan basket.", img: "q13-bawa-bakul.jpg" },
+            { id: 14, words: ["Perempuan", "itu", "beli", "sayur", "segar", "tulis", "bola"], correct: ["Perempuan", "itu", "beli", "sayur", "segar"], eng: "That woman buys fresh vegetables.", img: "q14-beli-sayur.jpg" },
+            { id: 15, words: ["Budak", "itu", "melukis", "gambar", "pemandangan", "tutup", "susu"], correct: ["Budak", "itu", "melukis", "gambar", "pemandangan"], eng: "That child draws a scenery picture.", img: "q15-lukis-pemandangan.jpg" },
+            { id: 16, words: ["Kami", "menonton", "televisyen", "pada", "waktu", "malam", "main", "surat"], correct: ["Kami", "menonton", "televisyen", "pada", "waktu", "malam"], eng: "We watch television at night.", img: "q16-tonton-tv.jpg" },
+            { id: 17, words: ["Mereka", "bermain", "layang-layang", "di", "padang", "buka", "ayam"], correct: ["Mereka", "bermain", "layang-layang", "di", "padang"], eng: "They play kites at the field.", img: "q17-main-layang.jpg" },
+            { id: 18, words: ["Saya", "menulis", "surat", "kepada", "kawan", "tingkap", "minum"], correct: ["Saya", "menulis", "surat", "kepada", "kawan"], eng: "I write a letter to a friend.", img: "q18-tulis-surat.jpg" },
+            { id: 19, words: ["Awak", "tolong", "buka", "tingkap", "itu", "pintu", "makan"], correct: ["Awak", "tolong", "buka", "tingkap", "itu"], eng: "You please open that window.", img: "q19-buka-tingkap.jpg" },
+            { id: 20, words: ["Dia", "menutup", "pintu", "bilik", "tidur", "baca", "pokok"], correct: ["Dia", "menutup", "pintu", "bilik", "tidur"], eng: "He/She closes the bedroom door.", img: "q20-tutup-pintu.jpg" },
+
+            // 21-30
+            { id: 21, words: ["Cikgu", "menulis", "nota", "di", "papan", "putih", "masak", "baju"], correct: ["Cikgu", "menulis", "nota", "di", "papan", "putih"], eng: "The teacher writes notes on the white board.", img: "q21-tulis-papan.jpg" },
+            { id: 22, words: ["Ayah", "minum", "kopi", "panas", "di", "anjung", "tidur", "kasut"], correct: ["Ayah", "minum", "kopi", "panas", "di", "anjung"], eng: "Father drinks hot coffee at the porch.", img: "q22-minum-kopi.jpg" },
+            { id: 23, words: ["Adik", "menyusun", "alat", "mainan", "di", "bilik", "awan", "goreng"], correct: ["Adik", "menyusun", "alat", "mainan", "di", "bilik"], eng: "Younger sibling arranges toys in the room.", img: "q23-susun-mainan.jpg" },
+            { id: 24, words: ["Kami", "melawat", "zoo", "negara", "semalam", "buku", "minum"], correct: ["Kami", "melawat", "zoo", "negara", "semalam"], eng: "We visited the national zoo yesterday.", img: "q24-lawat-zoo.jpg" },
+            { id: 25, words: ["Mereka", "bermain", "bola", "jaring", "di", "gelanggang", "cuci", "pokok"], correct: ["Mereka", "bermain", "bola", "jaring", "di", "gelanggang"], eng: "They play netball at the court.", img: "q25-bola-jaring.jpg" },
+            { id: 26, words: ["Saya", "membeli", "buku", "rujukan", "baharu", "sapu", "basikal"], correct: ["Saya", "membeli", "buku", "rujukan", "baharu"], eng: "I bought a new reference book.", img: "q26-beli-buku.jpg" },
+            { id: 27, words: ["Kakak", "menyiram", "pokok", "bunga", "orkid", "kucing", "televisyen"], correct: ["Kakak", "menyiram", "pokok", "bunga", "orkid"], eng: "Older sister waters the orchid flower plant.", img: "q27-siram-orkid.jpg" },
+            { id: 28, words: ["Nenek", "menjahit", "baju", "kurung", "merah", "kereta", "tangkap"], correct: ["Nenek", "menjahit", "baju", "kurung", "merah"], eng: "Grandmother sews a red baju kurung.", img: "q28-jahit-baju.jpg" },
+            { id: 29, words: ["Datuk", "memancing", "ikan", "besar", "di", "sungai", "awan", "baca"], correct: ["Datuk", "memancing", "ikan", "besar", "di", "sungai"], eng: "Grandfather fishes for big fish at the river.", img: "q29-pancing-ikan.jpg" },
+            { id: 30, words: ["Keluarga", "berkelah", "di", "tepi", "pantai", "komputer", "tulis"], correct: ["Keluarga", "berkelah", "di", "tepi", "pantai"], eng: "The family picnics at the beach.", img: "q30-keluarga-berkelah.jpg" },
+
+            // 31-40
+            { id: 31, words: ["Pelajar", "itu", "mendengar", "muzik", "tradisional", "bawa", "epal"], correct: ["Pelajar", "itu", "mendengar", "muzik", "tradisional"], eng: "That student listens to traditional music.", img: "q31-dengar-muzik.jpg" },
+            { id: 32, words: ["Murid", "menyanyi", "lagu", "kebangsaan", "dengan", "bersemangat", "sayur", "tutup"], correct: ["Murid", "menyanyi", "lagu", "kebangsaan", "dengan", "bersemangat"], eng: "Pupils sing the national anthem enthusiastically.", img: "q32-nyanyi-lagu.jpg" },
+            { id: 33, words: ["Dia", "berenang", "di", "kolam", "renang", "awam", "lukis", "basuh"], correct: ["Dia", "berenang", "di", "kolam", "renang", "awam"], eng: "He/she swims at the public swimming pool.", img: "q33-berenang-kolam.jpg" },
+            { id: 34, words: ["Pekerja", "memotong", "rumput", "yang", "panjang", "itu", "nasi", "layang-layang"], correct: ["Pekerja", "memotong", "rumput", "yang", "panjang", "itu"], eng: "The worker cuts the long grass.", img: "q34-potong-rumput.jpg" },
+            { id: 35, words: ["Pelayan", "menghidangkan", "makanan", "laut", "kepada", "tetamu", "pintu", "buka"], correct: ["Pelayan", "menghidangkan", "makanan", "laut", "kepada", "tetamu"], eng: "The waiter serves seafood to the guests.", img: "q35-hidang-makanan.jpg" },
+            { id: 36, words: ["Saya", "memesan", "segelas", "jus", "oren", "sejuk", "buku", "main"], correct: ["Saya", "memesan", "segelas", "jus", "oren", "sejuk"], eng: "I ordered a glass of cold orange juice.", img: "q36-jus-oren.jpg" },
+            { id: 37, words: ["Ali", "menunggang", "basikal", "ke", "kedai", "runcit", "surat", "masak"], correct: ["Ali", "menunggang", "basikal", "ke", "kedai", "runcit"], eng: "Ali rides a bicycle to the grocery store.", img: "q37-tunggang-basikal.jpg" },
+            { id: 38, words: ["Aminah", "menaiki", "bas", "sekolah", "pada", "pagi", "kucing", "beli"], correct: ["Aminah", "menaiki", "bas", "sekolah", "pada", "pagi"], eng: "Aminah boards the school bus in the morning.", img: "q38-naik-bas.jpg" },
+            { id: 39, words: ["Mereka", "berjalan", "kaki", "ke", "taman", "permainan", "cuci", "baju"], correct: ["Mereka", "berjalan", "kaki", "ke", "taman", "permainan"], eng: "They walk to the playground.", img: "q39-jalan-taman.jpg" },
+            { id: 40, words: ["Polis", "menangkap", "pencuri", "itu", "dengan", "pantas", "pokok", "sapu"], correct: ["Polis", "menangkap", "pencuri", "itu", "dengan", "pantas"], eng: "The police caught the thief swiftly.", img: "q40-polis-tangkap.jpg" },
+
+            // 41-50
+            { id: 41, words: ["Doktor", "merawat", "pesakit", "di", "wad", "hospital", "awan", "goreng"], correct: ["Doktor", "merawat", "pesakit", "di", "wad", "hospital"], eng: "The doctor treats the patient in the hospital ward.", img: "q41-doktor-rawat.jpg" },
+            { id: 42, words: ["Jururawat", "memberikan", "ubat", "kepada", "pesakit", "itu", "kereta", "baca"], correct: ["Jururawat", "memberikan", "ubat", "kepada", "pesakit", "itu"], eng: "The nurse gives medicine to that patient.", img: "q42-jururawat-ubat.jpg" },
+            { id: 43, words: ["Kucing", "tidur", "di", "bawah", "meja", "makan", "televisyen", "tulis"], correct: ["Kucing", "tidur", "di", "bawah", "meja", "makan"], eng: "The cat sleeps under the dining table.", img: "q43-kucing-tidur.jpg" },
+            { id: 44, words: ["Anjing", "menyalak", "ke", "arah", "orang", "asing", "buku", "basuh"], correct: ["Anjing", "menyalak", "ke", "arah", "orang", "asing"], eng: "The dog barks at the stranger.", img: "q44-anjing-menyalak.jpg" },
+            { id: 45, words: ["Burung", "terbang", "tinggi", "di", "awan", "biru", "komputer", "minum"], correct: ["Burung", "terbang", "tinggi", "di", "awan", "biru"], eng: "Birds fly high in the blue clouds.", img: "q45-burung-terbang.jpg" },
+            { id: 46, words: ["Ibu", "menyapu", "daun", "kering", "di", "halaman", "kucing", "tangkap"], correct: ["Ibu", "menyapu", "daun", "kering", "di", "halaman"], eng: "Mother sweeps dry leaves in the yard.", img: "q46-ibu-sapu.jpg" },
+            { id: 47, words: ["Bapa", "mengecat", "dinding", "rumah", "warna", "putih", "bawa", "epal"], correct: ["Bapa", "mengecat", "dinding", "rumah", "warna", "putih"], eng: "Father paints the house wall white.", img: "q47-bapa-cat.jpg" },
+            { id: 48, words: ["Adik", "menangis", "kerana", "mainan", "dia", "rosak", "sayur", "lukis"], correct: ["Adik", "menangis", "kerana", "mainan", "dia", "rosak"], eng: "Younger sibling cries because his/her toy is broken.", img: "q48-adik-menangis.jpg" },
+            { id: 49, words: ["Abang", "menggosok", "baju", "seragam", "sekolah", "dia", "pintu", "buka"], correct: ["Abang", "menggosok", "baju", "seragam", "sekolah", "dia"], eng: "Older brother irons his school uniform.", img: "q49-abang-gosok.jpg" },
+            { id: 50, words: ["Kakak", "melipat", "pakaian", "bersih", "ke", "dalam", "almari", "layang-layang", "tutup"], correct: ["Kakak", "melipat", "pakaian", "bersih", "ke", "dalam", "almari"], eng: "Older sister folds clean clothes into the wardrobe.", img: "q50-kakak-lipat.jpg" },
+
+            // 51-60
+            { id: 51, words: ["Saya", "menyimpan", "wang", "di", "dalam", "bank", "nasi", "main"], correct: ["Saya", "menyimpan", "wang", "di", "dalam", "bank"], eng: "I save money inside the bank.", img: "q51-simpan-wang.jpg" },
+            { id: 52, words: ["Dia", "meminjam", "buku", "cerita", "dari", "perpustakaan", "basikal", "masak"], correct: ["Dia", "meminjam", "buku", "cerita", "dari", "perpustakaan"], eng: "He/She borrows a story book from the library.", img: "q52-pinjam-buku.jpg" },
+            { id: 53, words: ["Kami", "memulangkan", "buku", "teks", "kepada", "guru", "kelas", "surat", "beli"], correct: ["Kami", "memulangkan", "buku", "teks", "kepada", "guru", "kelas"], eng: "We return the text books to the class teacher.", img: "q53-pulang-buku.jpg" },
+            { id: 54, words: ["Pelajar", "menyiapkan", "kerja", "sekolah", "pada", "waktu", "petang", "cuci", "baju"], correct: ["Pelajar", "menyiapkan", "kerja", "sekolah", "pada", "waktu", "petang"], eng: "Students complete schoolwork in the evening.", img: "q54-siap-kerja.jpg" },
+            { id: 55, words: ["Cikgu", "memberikan", "hadiah", "kepada", "pelajar", "cemerlang", "pokok", "sapu"], correct: ["Cikgu", "memberikan", "hadiah", "kepada", "pelajar", "cemerlang"], eng: "Teacher gives a present to the excellent student.", img: "q55-cikgu-hadiah.jpg" },
+            { id: 56, words: ["Keluarga", "saya", "bercuti", "di", "Pulau", "Langkawi", "awan", "goreng"], correct: ["Keluarga", "saya", "bercuti", "di", "Pulau", "Langkawi"], eng: "My family holidays at Langkawi Island.", img: "q56-cuti-langkawi.jpg" },
+            { id: 57, words: ["Mereka", "mengambil", "gambar", "kenangan", "di", "pantai", "itu", "kereta", "baca"], correct: ["Mereka", "mengambil", "gambar", "kenangan", "di", "pantai", "itu"], eng: "They take a souvenir photo at that beach.", img: "q57-ambil-gambar.jpg" },
+            { id: 58, words: ["Saya", "membantu", "ibu", "mencuci", "pinggan", "mangkuk", "televisyen", "tulis"], correct: ["Saya", "membantu", "ibu", "mencuci", "pinggan", "mangkuk"], eng: "I help mother wash the dishes.", img: "q58-cuci-pinggan.jpg" },
+            { id: 59, words: ["Ayah", "membayar", "harga", "barang", "di", "kaunter", "buku", "basuh"], correct: ["Ayah", "membayar", "harga", "barang", "di", "kaunter"], eng: "Father pays for the items at the counter.", img: "q59-ayah-bayar.jpg" },
+            { id: 60, words: ["Kami", "makan", "malam", "bersama", "keluarga", "tersayang", "komputer", "minum"], correct: ["Kami", "makan", "malam", "bersama", "keluarga", "tersayang"], eng: "We eat dinner together with our beloved family.", img: "q60-makan-malam.jpg" }
+        ];
+
+        let currentQIndex = 0;
+        let selectedWords = [];
+        let availableWords = [];
+        let isSubmitted = false;
+        const totalQuestions = questionsData.length;
+
+        function startQuiz() {
+            const nameInput = document.getElementById('student-name').value;
+            if (nameInput.trim() === "") {
+                alert("Sila masukkan nama anda!");
+                return;
+            }
+            currentUser.name = nameInput.trim();
+            document.getElementById('studentDisplay').innerText = `👤 Pelajar: ${currentUser.name}`;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const currentQ = questionsData[currentQIndex];
+            
+            const progress = ((currentQIndex + 1) / totalQuestions) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('scoreDisplay').innerText = `Soalan: ${currentQIndex + 1} / ${totalQuestions}`;
+            
+            document.getElementById('q-image').src = currentQ.img;
+            document.getElementById('q-translation').innerText = `"${currentQ.eng}"`;
+            
+            selectedWords = [];
+            availableWords = [...currentQ.words]; 
+            
+            // Shuffle distractors and real words so they are completely mixed up
+            availableWords.sort(() => Math.random() - 0.5);
+
+            hideFeedback();
+            renderBlocks();
+        }
+
+        function renderBlocks() {
+            const wordBankEl = document.getElementById('word-bank');
+            const answerSlotEl = document.getElementById('answer-slot');
+            const btnCheck = document.getElementById('btn-check');
+
+            wordBankEl.innerHTML = '';
+            availableWords.forEach((word, index) => {
+                const btn = document.createElement('button');
+                btn.className = "word-block bg-white border-2 border-slate-200 text-slate-700 font-bold text-lg px-6 py-3 rounded-xl hover:bg-teal-50 hover:border-teal-300";
+                btn.innerText = word;
+                btn.onclick = () => selectWord(index);
+                wordBankEl.appendChild(btn);
+            });
+
+            answerSlotEl.innerHTML = '';
+            if (selectedWords.length === 0) {
+                answerSlotEl.innerHTML = `<span class="text-slate-400 font-medium text-sm text-center w-full" id="placeholder-text">Klik perkataan di bawah untuk mula menyusun.</span>`;
+                btnCheck.disabled = true;
+            } else {
+                selectedWords.forEach((word) => {
+                    const span = document.createElement('span');
+                    span.className = "word-block bg-teal-500 text-white font-bold text-lg px-6 py-3 rounded-xl shadow-sm border-b-4 border-teal-700 pointer-events-none"; 
+                    span.innerText = word;
+                    answerSlotEl.appendChild(span);
+                });
+                
+                btnCheck.disabled = false;
+            }
+        }
+
+        function selectWord(index) {
+            const word = availableWords.splice(index, 1)[0];
+            selectedWords.push(word);
+            hideFeedback();
+            renderBlocks();
+        }
+
+        window.returnLastWord = function() {
+            if (selectedWords.length > 0) {
+                const word = selectedWords.pop();
+                availableWords.push(word);
+                hideFeedback();
+                renderBlocks();
+            }
+        };
+
+        window.resetCurrentWord = function() {
+            if (selectedWords.length > 0) {
+                availableWords = availableWords.concat(selectedWords);
+                selectedWords = [];
+                hideFeedback();
+                renderBlocks();
+            }
+        };
+
+        function hideFeedback() {
+            const fb = document.getElementById('live-feedback');
+            fb.classList.add('hidden');
+            fb.classList.remove('flex', 'bg-red-50', 'border-red-200', 'bg-emerald-50', 'border-emerald-200');
+            document.getElementById('quiz-wrapper').classList.remove('shake');
+        }
+
+        window.checkAnswer = function() {
+            const currentQ = questionsData[currentQIndex];
+            const isCorrect = selectedWords.join(" ") === currentQ.correct.join(" ");
+            const fb = document.getElementById('live-feedback');
+            const wrapper = document.getElementById('quiz-wrapper');
+
+            if (isCorrect) {
+                fb.innerHTML = `<span class="text-2xl pt-1">✅</span> <div class="text-emerald-800 flex-1"><b>Tepat sekali!</b> Anda berjaya mengelak kata pengacau.</div>`;
+                fb.className = "mt-4 p-4 rounded-2xl text-lg border items-start gap-3 shadow-sm flex bg-emerald-50 border-emerald-200 fade-in";
+                
+                document.getElementById('btn-check').disabled = true;
+                
+                setTimeout(() => {
+                    if (currentQIndex < totalQuestions - 1) {
+                        currentQIndex++;
+                        loadQuestion();
+                    } else {
+                        checkAllAnswers();
+                    }
+                }, 1500); 
+
+            } else {
+                attemptsCount++;
+                wrapper.classList.remove('shake');
+                void wrapper.offsetWidth; 
+                wrapper.classList.add('shake');
+                
+                let hint = "<b>Ops, ayat masih kurang tepat!</b><br>";
+                
+                if (selectedWords.length > currentQ.correct.length) {
+                    hint += "Klu: Anda telah memilih terlalu banyak perkataan. Terdapat <b>kata pengacau</b> yang anda terambil. Sila buang perkataan yang tidak perlu.";
+                } else if (selectedWords.length < currentQ.correct.length) {
+                    hint += "Klu: Ayat anda terlalu pendek. Baca terjemahan English dan tambahkan perkataan yang hilang.";
+                } else {
+                    let wrongIndex = -1;
+                    for (let i = 0; i < selectedWords.length; i++) {
+                        if (selectedWords[i] !== currentQ.correct[i]) {
+                            wrongIndex = i;
+                            break;
+                        }
+                    }
+                    if (wrongIndex === 0) {
+                        hint += "Klu: Mulakan ayat anda dengan Subjek (Pelaku). Semak semula perkataan pertama.";
+                    } else if (wrongIndex > 0) {
+                        hint += `Klu: Terdapat kesilapan pada atau selepas perkataan <b>'${selectedWords[wrongIndex-1]}'</b>. Sila semak semula susunan anda.`;
+                    }
+                }
+
+                fb.innerHTML = `<span class="text-2xl pt-1">❌</span> <div class="text-red-800 flex-1">${hint}</div>`;
+                fb.className = "mt-4 p-4 rounded-2xl text-lg border items-start gap-3 shadow-sm flex bg-red-50 border-red-200";
+            }
+        }
+
+        function checkAllAnswers() {
+            const submitBtn = document.getElementById('btn-check');
+            submitBtn.innerText = "Sedang Menghantar...";
+            submitBtn.disabled = true;
+            sendDataToGAS(totalQuestions, totalQuestions); 
+        }
+
+        function sendDataToGAS(score, total) {
+            const dataPayload = {
+                nama: currentUser.name,
+                kelas: "Foundation (Level 2)", 
+                skor: `${score}/${total}`,
+                percubaan: attemptsCount
+            };
+
+            fetch(GAS_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                cache: 'no-cache',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(dataPayload)
+            }).then(() => {
+                showSuccessModal(score, total);
+            }).catch((error) => {
+                console.error("Ralat sewaktu menghantar ke GAS:", error);
+                showSuccessModal(score, total);
+            });
+        }
+
+        function showSuccessModal(score, total) {
+            const modal = document.createElement('div');
+            modal.className = "fixed inset-0 bg-slate-900 bg-opacity-80 flex items-center justify-center p-4 z-50 backdrop-blur-sm fade-in";
+            modal.innerHTML = `
+                <div class="bg-white p-8 sm:p-10 rounded-[2rem] max-w-md w-full text-center shadow-2xl border-4 border-teal-500">
+                    <div class="text-6xl mb-4 animate-bounce">🌟</div>
+                    <h2 class="text-3xl font-bold text-teal-800 mb-2">Hebat, ${currentUser.name}!</h2>
+                    <p class="text-slate-500 mb-6 font-medium">Anda berjaya menyusun kesemua ${total} ayat dan mengelak kata pengacau.</p>
+                    <div class="bg-teal-50 rounded-2xl p-6 mb-8 border-2 border-teal-100">
+                        <p class="text-sm text-teal-600 font-bold uppercase tracking-wider mb-2">Markah Penuh</p>
+                        <p class="text-6xl font-black text-teal-700">${score} <span class="text-2xl text-teal-400">/ ${total}</span></p>
+                        <p class="mt-3 text-sm text-teal-600 font-medium">Selesai dalam ${attemptsCount} percubaan.</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="bg-slate-800 text-white w-full py-4 rounded-xl font-bold text-xl hover:bg-slate-700 transition shadow-lg">Tutup</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+    </script>
+</body>
+</html>
